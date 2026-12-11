@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071318" />
+    <meta name="description" content="替换月球为太阳系行星，改变天体的速度，在地球或所选天体上观察一条新轨道的诞生。交互式三维轨道实验。" />
+    <title>STARFALL · 天体轨道实验室</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23071318'/%3E%3Cellipse cx='20' cy='20' rx='16' ry='7' transform='rotate(-35 20 20)' fill='none' stroke='%23f4b77b' stroke-width='2'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23f4b77b'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-fiB_I76r.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-BlKWjISQ.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DU_SMpON.css">
+  </head>
+  <body>
+    <canvas id="world-canvas" aria-label="所选天体上的第一人称三维观测视野"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="STARFALL 天体轨道实验室">
+        <svg class="brand-mark" viewBox="0 0 44 44" fill="none" aria-hidden="true"><ellipse cx="22" cy="22" rx="20" ry="8" transform="rotate(-35 22 22)" stroke="currentColor" stroke-width="1.3"/><circle cx="22" cy="22" r="6" fill="currentColor"/><circle cx="37" cy="11" r="2.8" fill="#071318" stroke="currentColor" stroke-width="1.2"/></svg>
+        <span class="brand-text"><strong>STARFALL</strong><span>天体轨道实验室</span></span>
+      </a>
+      <div class="topbar-right">
+        <div class="universal-clock"><span class="eyebrow">UNIVERSAL TIME</span><time id="clock-display">2026.12.11 · 03:00:00 UTC</time></div>
+        <span id="status-badge" class="status-badge"><i></i>模拟运行中</span>
+        <button id="mobile-panel-btn" class="icon-button panel-toggle" type="button" aria-label="打开或关闭轨道控制台" aria-expanded="false" aria-controls="control-panel"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      </div>
+    </header>
+
+    <nav class="xr-launcher" aria-label="VR 与空间面板">
+      <button id="xr-enter-btn" type="button" disabled>检测 VR…</button>
+      <button id="xr-preview-btn" type="button">VR 面板预览</button>
+    </nav>
+    <div class="xr-preview-toolbar" aria-label="VR 面板预览工具">
+      <span>空间面板预览 · 点击操作 / 拖标题移动 / 拖空白环视</span>
+      <button id="xr-preview-collapse" type="button">收起 / 展开全部</button>
+      <button id="xr-preview-recenter" type="button">重新摆放 · R</button>
+      <button id="xr-preview-exit" type="button">退出预览 · Esc</button>
+    </div>
+
+    <section class="scene-heading" aria-label="当前观察位置">
+      <div class="eyebrow scene-eyebrow"><span class="tiny-line"></span> A CELESTIAL PERSPECTIVE</div>
+      <h1 id="view-heading">抬头，看见另一种轨道。</h1>
+      <p class="location-line"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M14.5 7.5c0 4-5.5 8-5.5 8s-5.5-4-5.5-8a5.5 5.5 0 1 1 11 0Z" stroke="currentColor"/><circle cx="9" cy="7.5" r="1.8" stroke="currentColor"/></svg><span id="location-display">阿塔卡马 · 23.863° S, 67.688° W</span></p>
+      <div class="view-instruments"><span>视场 <b id="fov-value">60°</b></span><span>视高 <b id="height-value">1.7 m</b></span><span id="observer-terrain-badge" class="live-dot">地表观测</span></div>
+    </section>
+
+    <div id="crosshair" aria-hidden="true"><span></span><span></span></div>
+    <div id="moon-label" class="moon-label" aria-hidden="true">MOON · 月球</div>
+
+    <aside id="control-panel" class="control-panel glass-panel" aria-label="轨道控制台">
+      <div class="panel-heading"><div><span class="eyebrow">EXPERIMENT CONTROL</span><h2>轨道控制台</h2><p>换一个天体，看引力如何改写轨道。</p></div><button id="reset-btn" class="icon-button" type="button" title="重置整个实验" aria-label="重置整个实验"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="panel-body">
+        <details class="model-details xr-help"><summary><span>VR 操作说明</span><span class="details-plus">+</span></summary>
+          <p id="xr-status" role="status">正在检测 WebXR 支持…</p>
+          <p>扳机选择；拖标题或握柄键移动面板；每块面板可独立收起、展开。左摇杆行走，右摇杆分段转向；抓住面板时，右摇杆前后调整距离。常见手柄的 A / X 可切换全部面板。</p>
+          <p>头显浏览器需通过 HTTPS 访问；连接电脑的头显也可访问本机 localhost。没有头显时可使用“VR 面板预览”。</p>
+        </details>
+        <section class="control-section body-section" aria-labelledby="body-title">
+          <div class="section-heading"><span class="section-number">00</span><h3 id="body-title">替换天体</h3><span class="section-meta">CELESTIAL BODY</span></div>
+          <label class="visually-hidden" for="body-select">将月球替换为所选天体</label>
+          <select id="body-select" class="full-width" aria-describedby="body-info body-reset-note"><option value="moon" selected>月球 · MOON</option><option value="mercury">水星 · MERCURY</option><option value="venus">金星 · VENUS</option><option value="mars">火星 · MARS</option><option value="jupiter">木星 · JUPITER</option><option value="saturn">土星 · SATURN</option><option value="uranus">天王星 · URANUS</option><option value="neptune">海王星 · NEPTUNE</option></select>
+          <p id="body-info" class="body-info">半径 1,737.4 km · 质量 7.346 × 10²² kg</p>
+          <p id="body-reset-note" class="control-note">沿用月球初始位置与速度；质量变化会改变后续轨道。切换后回到起始 UTC 并暂停。</p>
+        </section>
+
+        <section class="control-section speed-section" aria-labelledby="speed-title">
+          <div class="section-heading"><span class="section-number">01</span><h3 id="speed-title">速度突变</h3><span class="section-meta">IMPULSE</span></div>
+          <label class="field-caption" for="speed-input"><span class="target-speed-label"><span id="speed-body-name">月球</span>相对地球线速度</span><span>保持速度方向</span></label>
+          <div class="speed-field"><input id="speed-input" type="number" min="0" max="500" step="0.001" value="1.022" inputmode="decimal" aria-describedby="speed-hint"/><span>km/s</span><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 23 21 7M11 7h10v10M11 27l16-16" stroke="currentColor" stroke-width="1.5"/></svg></div>
+          <input id="speed-range" class="speed-range" type="range" min="0" max="2.5" step="0.001" value="1.022" aria-label="所选天体目标线速度滑块，单位千米每秒"/>
+          <div class="range-labels" id="speed-hint"><span>0 km/s</span><span id="speed-range-max">2.5 km/s</span></div>
+          <div class="speed-presets" aria-label="速度预设"><button type="button" data-speed-factor="0.7">减速 30%</button><button type="button" data-speed-factor="1">基准速度</button><button type="button" data-speed-factor="1.2">加速 20%</button><button type="button" data-speed-factor="1.5">逃逸实验 <span>↗</span></button></div>
+          <button id="apply-speed-btn" class="primary-button" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m11.5 2-7 9h5l-1 7 7-10h-5l1-6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>施加速度变化<span class="button-arrow">↗</span></button>
+          <p id="impulse-info" class="control-note">改变发生在此刻。位置连续，速度瞬间改变。</p>
+          <label class="check-field" for="show-sky-orbit"><input id="show-sky-orbit" type="checkbox" checked/><span>地心轨道投影辅助线</span></label>
+          <p class="control-note projection-note">将地心轨道投影到当前视野，仅作参照，并非真实天空轨迹。</p>
+        </section>
+
+        <section class="control-section" aria-labelledby="observer-title">
+          <div class="section-heading"><span class="section-number">02</span><h3 id="observer-title">第一人称观察者</h3><span class="section-meta">OBSERVER</span></div>
+          <div class="observer-world-field"><label for="observer-body">观察所在天体</label><select id="observer-body" aria-describedby="observer-body-note"><option value="earth" selected>地球</option><option value="secondary">月球</option></select></div>
+          <p id="observer-body-note" class="control-note observer-body-note">岩质天体可地表行走；巨行星使用 1 bar 参考层的虚拟观测平台，并非陆地。</p>
+          <label class="visually-hidden" for="place-select">选择观察位置</label>
+          <select id="place-select" class="full-width"><option value="atacama" selected>阿塔卡马 · 智利</option><option value="hongkong">香港 · 中国</option><option value="greenwich">格林尼治 · 英国</option><option value="northpole">北极 · 90° N</option><option value="custom">自定义经纬度</option></select>
+          <div class="coordinate-fields"><label for="latitude-input">纬度 <span>−90 … 90°</span><input id="latitude-input" type="number" min="-90" max="90" step="0.001" value="-23.863" inputmode="decimal"/></label><label for="longitude-input">经度 <span>−180 … 180°</span><input id="longitude-input" type="number" min="-180" max="180" step="0.001" value="-67.688" inputmode="decimal"/></label></div>
+          <div class="button-pair"><button id="teleport-btn" class="secondary-button" type="button">传送至坐标 <span>↗</span></button><button id="moon-location-btn" class="subtle-button" type="button">传送至天体下点</button></div>
+          <p class="control-note optics-note">天体按真实角直径显示，滚轮可调整视场。</p>
+          <div class="environment-controls" aria-labelledby="environment-title">
+            <div class="environment-heading"><h4 id="environment-title">光照与大气</h4><span>ENVIRONMENT</span></div>
+            <div class="environment-toggles"><label class="check-field" for="eclipse-enabled"><input id="eclipse-enabled" type="checkbox" checked/><span>天体遮光</span></label><label class="check-field" for="atmosphere-enabled"><input id="atmosphere-enabled" type="checkbox" checked/><span>大气光学 · 总开关</span></label><label class="check-field" for="refraction-enabled"><input id="refraction-enabled" type="checkbox" checked/><span>大气折射</span></label><label class="check-field" for="reflection-enabled"><input id="reflection-enabled" type="checkbox" checked/><span>地表与云层反照</span></label></div>
+            <dl class="environment-info"><div><dt>日照状态</dt><dd id="sunlight-value">—</dd></div><div><dt>观测处大气</dt><dd id="atmosphere-value">—</dd></div><div class="environment-wide"><dt>太阳折射提升</dt><dd id="refraction-value">—</dd></div></dl>
+            <button id="eclipse-demo-btn" class="secondary-button full-width" type="button" aria-describedby="eclipse-demo-note">日食示例 <span>↗</span></button>
+            <p id="eclipse-demo-note" class="control-note">暂停并切换至月球实验、地球观察者及预设示例时间与位置。</p>
+            <button id="optics-demo-btn" class="secondary-button full-width" type="button" aria-describedby="optics-demo-note">地平线光学示例 <span>↗</span></button>
+            <p id="optics-demo-note" class="control-note">设置预设 UTC 与观察位置并暂停，用于对比地平线附近的折射与散射。</p>
+          </div>
+        </section>
+
+        <section class="control-section" aria-labelledby="utc-title">
+          <div class="section-heading"><span class="section-number">03</span><h3 id="utc-title">观测时间</h3><span class="section-meta">UTC</span></div>
+          <label class="visually-hidden" for="utc-input">UTC日期和时间</label><input id="utc-input" class="full-width datetime-field" type="datetime-local" step="1" value="2026-12-11T03:00:00"/>
+          <button id="apply-time-btn" class="secondary-button full-width" type="button">设置时间并重置轨道 <span>↗</span></button>
+          <p class="control-note">UTC 驱动地球与所选天体的自转，并确定月球初始位置与速度。所选天体继承该状态；更新时间会清除已施加的速度变化。</p>
+        </section>
+        <details id="model-details" class="model-details"><summary><span>关于这个实验</span><span class="details-plus">+</span></summary><p>选定天体沿用月球的近似初始位置与速度，按真实质量和平均半径参与球形二体引力模拟。质量变化会改变后续轨道。距离按真实比例，天体画面大小由真实半径和观察者距离决定。</p><p>天体接触或重叠时继续运行并互相穿过；重叠区采用平滑、有限的核心引力近似。轨道总览使用质心坐标，同时显示地球与所选天体的运动。</p><p>遮光按有限太阳视圆的重叠面积计算；天空与前景空气共用近似 Rayleigh / Mie 散射、消光和地表／云层反照回光。折射只改变观测方向，保留真实位置和半径。太阳随 UTC 更新，不用于精密日食或气候预报。</p><p>不计太阳引力、潮汐形变、非球形引力及其他摄动，也不模拟大气流体力学。</p><p>岩质天体地表为艺术化示意。木星、土星、天王星、海王星没有可供行走的固体表面，观察者位于约 1 bar 参考层的虚拟平台。</p><p>进入第一人称后，使用 W A S D 行走，移动鼠标环视，Shift 加速，Esc 释放鼠标。也可直接在天空区域拖动视角。</p></details>
+      </div>
+      <div class="panel-footer"><span class="footer-dot"></span> 一个关于引力与速度的思想实验 <span>v1.0</span></div>
+    </aside>
+
+    <section id="orbit-card" class="orbit-card glass-panel" aria-label="三维轨道总览">
+      <header class="orbit-heading"><div><span class="eyebrow">ORBITAL VIEW</span><h2>轨道总览 <span id="orbit-type">椭圆轨道</span></h2></div><button id="expand-orbit" type="button" class="icon-button" title="放大或缩小轨道总览" aria-label="放大或缩小轨道总览"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 3H3v4M13 3h4v4M3 13v4h4M17 13v4h-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header>
+      <div id="orbit-container" aria-label="可拖动旋转、滚轮缩放的三维轨道图"></div>
+      <div class="orbit-legend"><span><i class="legend-baseline"></i>月球参考</span><span><i class="legend-prediction"></i>预测轨道</span><span><i class="legend-history"></i>已行轨迹</span><span><i class="legend-earth"></i>地球轨道</span></div>
+      <div class="telemetry"><div><span><span id="distance-caption">天体中心距离</span> <small>km</small></span><strong id="distance-value">384,400</strong></div><div><span>相对速度 <small>km/s</small></span><strong id="velocity-value">1.022</strong></div><div><span>偏心率 <small>e</small></span><strong id="eccentricity-value">0.055</strong></div></div>
+      <p class="orbit-footnote">质心坐标 · 距离按比例 · 标记放大<span>拖动旋转 / 滚轮缩放</span></p>
+    </section>
+
+    <footer class="transport-bar">
+      <div class="transport-controls glass-panel">
+        <button id="pause-btn" class="play-button" type="button" data-paused="true" aria-label="播放模拟" title="播放模拟">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path class="play-icon" d="m6 3 11 7-11 7Z"/>
+            <g class="pause-icon"><rect x="5" y="4" width="3" height="12" rx=".7"/><rect x="12" y="4" width="3" height="12" rx=".7"/></g>
+          </svg>
+        </button>
+        <div class="time-controls"><label class="eyebrow" for="time-scale">TIME WARP</label><select id="time-scale" aria-label="模拟时间流速"><option value="1">实时 · 1×</option><option value="60">1 分钟 / 秒</option><option value="600">10 分钟 / 秒</option><option value="3600" selected>1 小时 / 秒</option><option value="21600">6 小时 / 秒</option><option value="86400">1 天 / 秒</option></select></div>
+        <div class="elapsed-time"><span class="eyebrow">ELAPSED</span><span id="elapsed-display">T + 00d 00h 00m</span></div>
+        <div class="transport-divider"></div>
+        <button id="reset-view-btn" class="camera-button" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="5" stroke="currentColor" stroke-width="1.2"/><path d="M10 2v4m0 8v4M2 10h4m8 0h4" stroke="currentColor" stroke-width="1.2"/></svg><span id="target-view-name">寻找月球</span></button>
+        <button id="walk-btn" class="walk-button" type="button"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 17 3-5 3 5M6 9l4-3 3 4 3 1M10 6v6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="3" r="1.5" stroke="currentColor" stroke-width="1.2"/></svg><span>进入第一人称</span></button>
+      </div>
+      <div class="keyboard-hints"><span><kbd>W A S D</kbd> 移动</span><span>拖动环视</span><span>滚轮变焦</span><span><kbd>Shift</kbd> 加速</span><span><kbd>Esc</kbd> 释放鼠标</span></div>
+    </footer>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="loading" class="loading-overlay"><div class="loading-orbit"><span></span></div><strong>STARFALL</strong><span>正在建立天体之间的引力连接…</span></div>
+  </body>
+</html>
